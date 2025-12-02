@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlkaShrimp - Control de Alcalinidad</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f0f9ff; }
+        .card-header { @apply flex items-center gap-2 font-bold text-gray-700 mb-4 border-b pb-2; }
+        .input-group { @apply flex flex-col gap-1 mb-3; }
+        .input-label { @apply text-xs font-semibold text-gray-500 uppercase tracking-wide; }
+        .input-field { @apply w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all text-gray-800 font-medium; }
+        .btn-primary { @apply w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-lg transform transition active:scale-95 flex justify-center items-center gap-2; }
+        .result-box { @apply bg-white p-4 rounded-lg shadow-sm border-l-4 border-blue-500 mb-2; }
+        .result-label { @apply text-sm text-gray-500; }
+        .result-value { @apply text-xl font-bold text-gray-800; }
+        .formula-text { @apply text-xs text-gray-400 italic mt-1; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen pb-10">
+
+    <!-- Header -->
+    <header class="bg-blue-800 text-white p-4 shadow-md sticky top-0 z-50">
+        <div class="max-w-2xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-water text-2xl text-cyan-300"></i>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight">AlkaShrimp Manager</h1>
+                    <p class="text-xs text-blue-200">Modelo Ecuatoriano &middot; P. Vannamei</p>
+                </div>
+            </div>
+            <button onclick="limpiarFormulario()" class="text-xs bg-blue-700 px-3 py-1 rounded hover:bg-blue-600">
+                <i class="fa-solid fa-rotate-right"></i> Reset
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto p-4 space-y-4">
+
+        <!-- Card 1: Datos Físicos -->
+        <section class="bg-white p-5 rounded-xl shadow-md">
+            <h2 class="card-header"><i class="fa-solid fa-ruler-combined text-blue-500"></i> Geometría de la Piscina</h2>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="input-group">
+                    <label class="input-label">Área (Hectáreas)</label>
+                    <input type="number" id="area" class="input-field" placeholder="Ej: 5.0" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label class="input-label">Altura Agua (Metros)</label>
+                    <input type="number" id="altura" class="input-field" placeholder="Ej: 1.2" step="0.01">
+                </div>
+            </div>
+            <div class="mt-2 text-right">
+                <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">Volumen estimado: <span id="volumenPreview" class="font-bold">0</span> m³</span>
+            </div>
+        </section>
+
+        <!-- Card 2: Química del Agua -->
+        <section class="bg-white p-5 rounded-xl shadow-md">
+            <h2 class="card-header"><i class="fa-solid fa-flask text-teal-500"></i> Balance Químico</h2>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="input-group">
+                    <label class="input-label">Alcalinidad Actual (ppm)</label>
+                    <input type="number" id="alkActual" class="input-field" placeholder="Ej: 90">
+                </div>
+                <div class="input-group">
+                    <label class="input-label">Meta / Óptimo (ppm)</label>
+                    <input type="number" id="alkMeta" class="input-field" value="140" placeholder="Ej: 120-150">
+                </div>
+            </div>
+        </section>
+
+        <!-- Card 3: Biología y Alimentación -->
+        <section class="bg-white p-5 rounded-xl shadow-md border-l-4 border-orange-400">
+            <h2 class="card-header text-orange-800"><i class="fa-solid fa-shrimp text-orange-500"></i> Biología & Nitrificación</h2>
+            <p class="text-xs text-gray-500 mb-3 bg-orange-50 p-2 rounded">
+                <i class="fa-solid fa-circle-info"></i> Cálculo basado en: 1kg Alimento = 30g NH₃ → Requiere 7.14g Alcalinidad/g NH₃.
+            </p>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <div class="input-group col-span-2">
+                    <label class="input-label">Alimento Diario (kg/día)</label>
+                    <input type="number" id="alimento" class="input-field" placeholder="Total kg en la piscina">
+                </div>
+                <!-- Opcionales para biomasa -->
+                <div class="input-group">
+                    <label class="input-label">Población (Miles)</label>
+                    <input type="number" id="poblacion" class="input-field" placeholder="Ej: 150 (mil)">
+                </div>
+                <div class="input-group">
+                    <label class="input-label">Peso Promedio (g)</label>
+                    <input type="number" id="peso" class="input-field" placeholder="Ej: 12.5">
+                </div>
+            </div>
+        </section>
+
+        <!-- Card 4: Estrategia de Insumos -->
+        <section class="bg-white p-5 rounded-xl shadow-md">
+            <h2 class="card-header"><i class="fa-solid fa-sack-dollar text-green-600"></i> Selección de Insumo</h2>
+            <div class="input-group">
+                <label class="input-label">Producto a Aplicar</label>
+                <select id="producto" class="input-field bg-white">
+                    <option value="1.68">Bicarbonato de Sodio (NaHCO₃)</option>
+                    <option value="1.00">Carbonato de Calcio Agrícola (CaCO₃)</option>
+                    <option value="0.95">Carbonato de Sodio (Na₂CO₃)</option>
+                    <option value="0.76">Cal Hidratada (Ca(OH)₂)</option>
+                    <option value="1.30">Dolomita</option>
+                </select>
+                <p class="text-xs text-gray-400 mt-1">*Factor estequiométrico ajustado internamente.</p>
+            </div>
+            <div class="input-group mt-3">
+                <label class="input-label">Pureza del Producto (%)</label>
+                <input type="number" id="pureza" class="input-field" value="95" max="100">
+            </div>
+        </section>
+
+        <!-- Action Button -->
+        <button onclick="calcular()" class="btn-primary">
+            <i class="fa-solid fa-calculator"></i> CALCULAR DOSIS
+        </button>
+
+        <!-- Resultados (Oculto inicialmente) -->
+        <div id="resultados" class="hidden animate-fade-in-up">
+            
+            <div class="bg-slate-800 text-white p-4 rounded-t-xl mt-6 flex justify-between items-center">
+                <h3 class="font-bold"><i class="fa-solid fa-clipboard-check mr-2"></i>Resultados del Análisis</h3>
+                <span class="text-xs bg-green-500 text-white px-2 py-1 rounded font-bold">BIO-MODELO</span>
+            </div>
+
+            <div class="bg-white p-5 rounded-b-xl shadow-lg space-y-4">
+                
+                <!-- Resumen Biomasa -->
+                <div class="flex justify-between items-center border-b border-gray-100 pb-2">
+                    <span class="text-gray-600 text-sm">Biomasa Estimada:</span>
+                    <span id="resBiomasa" class="font-mono font-bold text-gray-800">-- lbs</span>
+                </div>
+
+                <!-- Bloque Crítico: Nitrificación -->
+                <div class="bg-orange-50 p-3 rounded-lg border border-orange-100">
+                    <h4 class="text-xs font-bold text-orange-800 uppercase mb-2">Impacto Metabólico (Diario)</h4>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-xs text-gray-500">Amonio Generado</p>
+                            <p id="resAmonio" class="font-bold text-orange-600 text-lg">0 g</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Alcalinidad Consumida</p>
+                            <p id="resConsumoBio" class="font-bold text-red-600 text-lg">0 kg</p>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-gray-400 mt-1">*Esta es la cantidad que "desaparece" diariamente solo por alimentar.</p>
+                </div>
+
+                <!-- Bloque Crítico: Corrección Química -->
+                <div class="bg-blue-50 p-3 rounded-lg border border-blue-100">
+                    <h4 class="text-xs font-bold text-blue-800 uppercase mb-2">Corrección Química (Estado Actual)</h4>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-xs text-gray-500">Déficit Actual</p>
+                            <p id="resDeficitPpm" class="font-bold text-blue-600 text-lg">0 ppm</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500">Requerimiento Neto</p>
+                            <p id="resRequerimientoQuimico" class="font-bold text-blue-800 text-lg">0 kg</p>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-gray-400 mt-1">*Cantidad necesaria para subir de nivel actual a meta.</p>
+                </div>
+
+                <!-- Recomendación Final -->
+                <div class="border-t-2 border-dashed border-gray-300 pt-4 mt-2">
+                    <label class="block text-center text-sm font-bold text-gray-500 uppercase">Dosis Total Recomendada de Insumo</label>
+                    <div class="text-center my-2">
+                        <span id="resDosisTotal" class="text-4xl font-extrabold text-green-600">0</span>
+                        <span class="text-xl font-bold text-gray-600">kg</span>
+                    </div>
+                    <p class="text-center text-xs text-gray-400 mb-4">(Corrección + Compensación de Consumo Diario) / Pureza</p>
+
+                    <div class="grid grid-cols-2 gap-2 text-center">
+                        <div class="bg-gray-100 p-2 rounded">
+                            <span class="block text-xs text-gray-500">Sacos de 25kg</span>
+                            <span id="resSacos25" class="font-bold text-gray-800">0</span>
+                        </div>
+                        <div class="bg-gray-100 p-2 rounded">
+                            <span class="block text-xs text-gray-500">Sacos de 50kg</span>
+                            <span id="resSacos50" class="font-bold text-gray-800">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="copiarReporte()" class="w-full mt-4 bg-gray-800 text-white py-2 rounded text-sm hover:bg-gray-700">
+                    <i class="fa-regular fa-copy"></i> Copiar Reporte Técnico
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Utilidades
+        const getVal = (id) => parseFloat(document.getElementById(id).value) || 0;
+        const setTxt = (id, txt) => document.getElementById(id).innerText = txt;
+        const formatNum = (num) => new Intl.NumberFormat('es-EC', { maximumFractionDigits: 2 }).format(num);
+
+        // Previsualización de volumen
+        ['area', 'altura'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                const area = getVal('area'); // Ha
+                const altura = getVal('altura'); // m
+                const volumen = area * 10000 * altura;
+                setTxt('volumenPreview', formatNum(volumen));
+            });
+        });
+
+        function calcular() {
+            // 1. Datos Físicos
+            const area = getVal('area'); // Hectáreas
+            const altura = getVal('altura'); // Metros
+            
+            if (area === 0 || altura === 0) {
+                alert("Por favor ingrese el Área y la Altura de la piscina.");
+                return;
+            }
+
+            const volumenM3 = area * 10000 * altura;
+            const volumenLitros = volumenM3 * 1000;
+
+            // 2. Datos Químicos
+            const alkActual = getVal('alkActual');
+            const alkMeta = getVal('alkMeta');
+            const deficitPpm = Math.max(0, alkMeta - alkActual);
+
+            // 3. Datos Biológicos (Biomasa & Alimento)
+            const alimentoKg = getVal('alimento');
+            const poblacionMiles = getVal('poblacion'); // en miles
+            const pesoPromedio = getVal('peso'); // gramos
+
+            // Cálculo Biomasa (Solo informativo si se ingresan datos)
+            let biomasaKg = 0;
+            let biomasaLbs = 0;
+            if (poblacionMiles > 0 && pesoPromedio > 0) {
+                // (Miles * 1000 * gramos) / 1000 = kg -> Miles * gramos = kg
+                biomasaKg = poblacionMiles * pesoPromedio; 
+                biomasaLbs = biomasaKg * 2.20462;
+            }
+
+            // A. CÁLCULO DE NITRIFICACIÓN
+            // Regla: 1000g alimento -> 30g Amonio (NH3/NH4)
+            // 1 kg alimento -> 30g Amonio
+            const amonioGeneradoGramos = alimentoKg * 30;
+            
+            // Regla: 1g Amonio requiere 7.14g Alcalinidad (como CaCO3)
+            const alkConsumidaGramos = amonioGeneradoGramos * 7.14;
+            const alkConsumidaKg = alkConsumidaGramos / 1000;
+
+            // B. CÁLCULO DE DÉFICIT QUÍMICO
+            // Gramos necesarios = Volumen (L) * Déficit (mg/L) / 1000
+            // Simplificando: m3 * g/m3 = gramos. m3 * ppm = gramos
+            const alkRequeridaQuimicaGramos = volumenM3 * deficitPpm; 
+            const alkRequeridaQuimicaKg = alkRequeridaQuimicaGramos / 1000;
+
+            // C. TOTAL REQUERIDO (100% PURO CaCO3)
+            const totalAlkCaCO3Kg = alkRequeridaQuimicaKg + alkConsumidaKg;
+
+            // D. AJUSTE POR PRODUCTO Y PUREZA
+            const factorProducto = getVal('producto'); // Factor de conversión (ej: Bicarb necesita más peso)
+            const purezaPorcentaje = getVal('pureza');
+            const purezaFactor = purezaPorcentaje / 100;
+
+            // Fórmula: (Necesidad CaCO3 * Factor Producto) / Eficiencia Pureza
+            const dosisTotalKg = (totalAlkCaCO3Kg * factorProducto) / purezaFactor;
+
+            // Renderizar Resultados
+            document.getElementById('resultados').classList.remove('hidden');
+            
+            setTxt('resBiomasa', biomasaLbs > 0 ? formatNum(biomasaLbs) + ' lbs' : 'No calc.');
+            setTxt('resAmonio', formatNum(amonioGeneradoGramos) + ' g');
+            setTxt('resConsumoBio', formatNum(alkConsumidaKg) + ' kg CaCO₃ eq');
+            
+            setTxt('resDeficitPpm', deficitPpm + ' ppm');
+            setTxt('resRequerimientoQuimico', formatNum(alkRequeridaQuimicaKg) + ' kg CaCO₃ eq');
+
+            setTxt('resDosisTotal', formatNum(dosisTotalKg));
+            
+            setTxt('resSacos25', formatNum(dosisTotalKg / 25));
+            setTxt('resSacos50', formatNum(dosisTotalKg / 50));
+
+            // Scroll to results
+            document.getElementById('resultados').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function copiarReporte() {
+            const texto = `
+REPORTE TÉCNICO DE ALCALINIDAD
+--------------------------------
+Piscina: ${getVal('area')} has
+Meta: ${getVal('alkMeta')} ppm | Actual: ${getVal('alkActual')} ppm
+
+BALANCE BIOLÓGICO:
+- Alimento: ${getVal('alimento')} kg
+- Amonio Gen.: ${document.getElementById('resAmonio').innerText}
+- Consumo Alk (Nitrificación): ${document.getElementById('resConsumoBio').innerText}
+
+DOSIS RECOMENDADA:
+Total Insumo: ${document.getElementById('resDosisTotal').innerText} kg
+(${document.getElementById('resSacos25').innerText} sacos de 25kg)
+
+Generado por AlkaShrimp App
+            `;
+            
+            const el = document.createElement('textarea');
+            el.value = texto;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            alert("Reporte copiado al portapapeles");
+        }
+
+        function limpiarFormulario() {
+            if(confirm('¿Borrar todos los datos?')) {
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
+
